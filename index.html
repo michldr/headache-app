@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0E6B6B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="כאב ראש">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>יומן כאבי ראש</title>
+<style id="css">
+:root{
+ --paper:#FFF4F5; --grid:#F7C6CD; --grid2:#FBDDE1;
+ --scrub:#0E6B6B; --ink:#16233A; --mute:#5E6B80; --line:#E9CDD2;
+ --g:#B8F5A0; --y:#FFF27A; --o:#FFC069; --r:#FF8A98; --lav:#E8DFFF;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background-color:var(--paper);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);background-size:8px 8px}
+body{margin:0;color:var(--ink);font-family:-apple-system,"SF Hebrew",system-ui,"Arial Hebrew",Arial,sans-serif;
+ font-size:16px;line-height:1.45;background:transparent;
+ padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--scrub);outline-offset:3px}
+
+/* מסכים */
+.view{display:none}
+.view.on{display:block}
+.full{min-height:calc(100vh - 70px);display:none;flex-direction:column;justify-content:center;gap:18px}
+.full.on{display:flex}
+
+/* גיליון מעקב */
+.chart{background:#fff;border:1.5px solid var(--ink);border-radius:4px;position:relative;margin-bottom:26px}
+.chart-top{background:var(--scrub);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.chart-top h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.2px}
+.cross{width:28px;height:28px;background:#fff;color:var(--scrub);border-radius:6px;display:grid;place-items:center;
+ font-size:22px;font-weight:900;line-height:1}
+.fields{display:grid;grid-template-columns:1fr 1fr;border-top:1.5px solid var(--ink)}
+.field{padding:8px 14px 24px;border-bottom:1px solid var(--line)}
+.field:nth-child(odd){border-left:1px solid var(--line)}
+.field small{display:block;color:var(--mute);font-size:12px}
+.field b{font-size:17px}
+.sticker{position:absolute;bottom:-15px;right:14px;transform:rotate(-6deg);background:var(--lav);border-radius:999px;
+ padding:6px 12px;font-size:14px;font-weight:700;box-shadow:0 0 0 3px #fff,0 2px 0 3px rgba(22,35,58,.12);white-space:nowrap}
+
+/* כפתורים גדולים בסגנון "מדבקה" */
+.big{display:block;width:100%;border:2px solid var(--ink);background:#fff;font-size:21px;font-weight:800;
+ padding:18px;border-radius:6px;text-align:right;box-shadow:4px 4px 0 var(--ink);margin-bottom:14px}
+.big:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.big.o{background:var(--o)} .big.g{background:var(--g)} .big.y{background:var(--y)}
+
+/* שורות בטופס */
+.form{background:#fff;border:1.5px solid var(--ink);border-radius:4px;margin-bottom:22px}
+.frow{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);
+ width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:right;font-size:16px}
+.frow:last-child{border-bottom:0}
+.frow b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;padding:0 6px;
+ background:linear-gradient(transparent 45%,var(--y) 45%,var(--y) 88%,transparent 88%)}
+.frow .chev{color:var(--mute);font-size:18px}
+.frow.quiet b{font-size:16px;background:none;color:var(--mute);font-weight:600}
+h2{font-size:17px;margin:0 0 8px;font-weight:800}
+section{margin-bottom:24px}
+.muted{color:var(--mute);font-size:14px}
+.tag{align-self:flex-start;background:var(--scrub);color:#fff;font-weight:800;font-size:15px;padding:6px 12px;border-radius:4px}
+.q{font-size:34px;line-height:1.15;margin:0;font-weight:900;letter-spacing:-.5px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.lv{aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;font-size:24px;font-weight:900;box-shadow:3px 3px 0 var(--ink)}
+.lv:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);font-weight:600}
+.emoji{font-size:120px;line-height:1;text-align:center;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+.center{text-align:center}
+.link{background:none;border:0;color:var(--scrub);font-weight:800;font-size:17px;text-decoration:underline;padding:10px}
+.back{background:#fff;border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:700;margin-bottom:14px}
+.note-box{background:#fff;border:1.5px dashed var(--ink);border-radius:6px;padding:14px;font-size:16px}
+.code{width:100%;height:110px;font:12px/1.3 ui-monospace,Menlo,monospace;direction:ltr;border:1.5px solid var(--ink);border-radius:4px;padding:8px;background:#fff;color:var(--ink)}
+ol.steps{padding-right:20px;margin:8px 0}
+ol.steps li{margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
+ padding:10px 16px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+/* היומן */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);background:#fff;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.dow{text-align:center;font-size:12px;font-weight:700;color:#fff;background:var(--scrub);padding:5px 0}
+.day{min-height:54px;border-left:1px solid var(--line);border-top:1px solid var(--line);padding:4px 5px;position:relative;font-size:12px;color:var(--mute)}
+.day:nth-child(7n+1){border-left:0}
+.day .hit{position:absolute;inset:auto 5px 5px 5px;height:22px;border-radius:3px 9px 4px 10px;display:grid;place-items:center;
+ color:var(--ink);font-weight:800;font-size:13px;transform:rotate(-2deg)}
+.day.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:20px;height:10px;border-radius:2px 6px 2px 6px;margin-left:5px;vertical-align:-1px}
+.monitor{background:var(--paper);border:1.5px solid var(--ink);border-radius:4px;padding:10px 8px 6px;
+ background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+ linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);
+ background-size:40px 40px,40px 40px,8px 8px,8px 8px}
+.monitor svg{display:block;width:100%;height:auto;direction:ltr}
+mark{background:var(--g);padding:0 4px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid var(--ink);font-size:15px}
+th{background:var(--scrub);color:#fff;font-size:13px;font-weight:700;text-align:right;padding:6px 8px}
+td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.lvl span{display:inline-block;min-width:30px;text-align:center;font-weight:800;border-radius:3px 9px 4px 10px;padding:1px 6px}
+td.src{color:var(--mute);font-size:13px}
+.empty{background:#fff;border:1.5px dashed var(--ink);padding:18px;text-align:center;border-radius:4px}
+.month{display:flex;align-items:center;gap:8px}
+.month button{border:1.5px solid var(--ink);background:#fff;width:34px;height:34px;border-radius:50%;font-size:17px;font-weight:700;line-height:1}
+@media (prefers-reduced-motion:reduce){.emoji{animation:none}.trace{animation:none!important}}
+@media (prefers-reduced-motion:no-preference){.trace{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.6s ease-out forwards}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media print{body{background:#fff}.no-print,.sticker{display:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== התקנה למסך הבית ===== -->
+<div class="view" id="v-install">
+ <div class="chart">
+  <div class="chart-top"><h1>יומן כאבי ראש</h1><span class="cross" aria-hidden="true">+</span></div>
+  <div style="padding:16px 14px 18px">
+   <p style="margin:0 0 10px;font-size:18px;font-weight:800">כדי שהשאלות יקפצו, צריך להוסיף את היומן למסך הבית:</p>
+   <ol class="steps">
+    <li>לוחצים על כפתור השיתוף של ספארי (ריבוע עם חץ למעלה).</li>
+    <li>בוחרים <b>"הוספה למסך הבית"</b> ואז <b>"הוסף"</b>.</li>
+    <li>סוגרים את ספארי ופותחים את היומן מהאייקון החדש.</li>
+   </ol>
+  </div>
+ </div>
+ <p class="muted">אין צורך בחשבון או בסיסמה. כל מה שנרשם נשמר רק בטלפון הזה.</p>
+</div>
+
+<!-- ===== הפעלת השאלות ===== -->
+<div class="view" id="v-setup">
+ <div class="chart">
+  <div class="chart-top"><h1>ברוכה הבאה 👋</h1><span class="cross" aria-hidden="true">+</span></div>
+  <div style="padding:16px 14px 18px">
+   <p style="margin:0;font-size:18px">היומן ישאל אותך מדי פעם, בזמנים אקראיים בין 8:00 ל־22:00, אם כואב לך הראש. תשובה לוקחת שתי שניות.</p>
+  </div>
+ </div>
+ <button class="big y" id="btn-enable">🔔 הפעלת השאלות</button>
+ <p class="muted" id="setup-msg"></p>
+ <button class="link" data-go="home">דילוג בינתיים</button>
+</div>
+
+<!-- ===== קוד חיבור ===== -->
+<div class="view" id="v-code">
+ <button class="back no-print" data-go="home">→ חזרה</button>
+ <h2>קוד החיבור של הטלפון הזה</h2>
+ <div class="note-box" style="margin-bottom:14px">
+  כדי שהשאלות יגיעו, צריך להעביר את הקוד הזה לאמא פעם אחת. היא תדביק אותו בהגדרות. הקוד לא מכיל שום מידע עלייך או על הכאבים.
+ </div>
+ <textarea class="code" id="code" readonly aria-label="קוד חיבור"></textarea>
+ <div style="height:14px"></div>
+ <button class="big y" id="btn-copy">📋 העתקת הקוד</button>
+ <button class="big" id="btn-share-code">✉️ שליחת הקוד</button>
+ <p class="muted" id="code-msg"></p>
+</div>
+
+<!-- ===== בית ===== -->
+<div class="view" id="v-home">
+ <div class="chart">
+  <span class="sticker" id="sticker"></span>
+  <div class="chart-top"><h1>יומן כאבי ראש</h1><span class="cross" aria-hidden="true">+</span></div>
+  <div class="fields">
+   <div class="field"><small>מטופלת</small><b>אני 😎</b></div>
+   <div class="field"><small>סטטוס</small><b id="status"></b></div>
+  </div>
+ </div>
+ <button class="big o" id="btn-hurt">🤕 כואב לי עכשיו</button>
+ <div class="form" id="home-vitals"></div>
+ <div class="form">
+  <button class="frow" data-go="journal"><span>📅 היומן החודשי</span><span class="chev">‹</span></button>
+  <button class="frow" id="btn-export"><span>📤 ייצוא לרופא/ה</span><span class="chev">‹</span></button>
+  <button class="frow" id="btn-show-code"><span>🔗 קוד החיבור</span><span class="chev">‹</span></button>
+  <button class="frow" id="btn-undo"><span>↩️ מחיקת הרישום האחרון</span><span class="chev">‹</span></button>
+ </div>
+</div>
+
+<!-- ===== מסכי תשובה ===== -->
+<div class="full" id="v-ask">
+ <span class="tag">בדיקה קטנה</span>
+ <h2 class="q">כואב לך הראש עכשיו?</h2>
+ <button class="big g" id="ans-no">לא, הכול טוב 🙂</button>
+ <button class="big o" id="ans-yes">כן, כואב 🤕</button>
+</div>
+
+<div class="full" id="v-level">
+ <span class="tag">עוד שאלה אחת</span>
+ <h2 class="q">כמה חזק כואב?</h2>
+ <div class="scale" id="scale"></div>
+ <div class="ends"><span>1 = ממש קל</span><span>10 = הכי חזק שיש</span></div>
+ <button class="link" data-go="home">ביטול</button>
+</div>
+
+<div class="full center" id="v-good">
+ <div class="emoji" id="good-emoji">🦄</div>
+ <h2 class="q">יום טוב לך!</h2>
+ <button class="link" data-go="home">ליומן</button>
+</div>
+
+<div class="full center" id="v-thanks">
+ <div class="emoji">💙</div>
+ <h2 class="q">נרשם.</h2>
+ <p style="margin:0;font-size:18px;color:var(--mute)">מקווה שיעבור לך מהר.</p>
+ <button class="link" data-go="home">ליומן</button>
+</div>
+
+<!-- ===== היומן החודשי ===== -->
+<div class="view" id="v-journal">
+ <button class="back no-print" data-go="home">→ חזרה</button>
+ <div id="journal"></div>
+</div>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="journal-js">
+/* מצייר את היומן החודשי. משמש גם בתוך האפליקציה וגם בקובץ שמייצאים לרופא/ה. */
+function renderJournal(root, DATA){
+ const MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+ const DOW=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+ const pad=n=>String(n).padStart(2,"0");
+ const hl=i=>!i?"#fff":i<=3?"var(--g)":i<=6?"var(--y)":i<=8?"var(--o)":"var(--r)";
+ let cur=new Date();cur.setDate(1);
+ if(DATA.length){const last=new Date(Math.max(...DATA.map(e=>e.ts)));cur=new Date(last.getFullYear(),last.getMonth(),1);}
+ root.innerHTML=
+  '<div class="chart"><div class="chart-top"><h1>יומן כאבי ראש</h1><span class="cross" aria-hidden="true">+</span></div>'+
+  '<div class="fields"><div class="field"><small>מטופלת</small><b>אני 😎</b></div><div class="field"><small>חודש</small><div class="month">'+
+  '<button class="no-print" data-m="-1" aria-label="חודש קודם">→</button><b class="j-title"></b><button class="no-print" data-m="1" aria-label="חודש הבא">←</button></div></div></div></div>'+
+  '<div class="form j-vitals"></div>'+
+  '<section><h2>לוח החודש</h2><div class="cal j-cal"></div><div class="key"><span><i style="background:var(--g)"></i>1–3</span><span><i style="background:var(--y)"></i>4–6</span><span><i style="background:var(--o)"></i>7–8</span><span><i style="background:var(--r)"></i>9–10</span><span>×2 = שני דיווחים באותו יום</span></div></section>'+
+  '<section><h2>באילו שעות כאב</h2><div class="monitor"><svg class="j-ecg" viewBox="0 0 560 150" role="img" aria-label="מספר הדיווחים לפי שעה"></svg></div><p class="j-note" style="margin:8px 2px 0;font-size:14px"></p></section>'+
+  '<section><h2>כל הדיווחים</h2><div class="j-list"></div></section>';
+ const $=s=>root.querySelector(s);
+ root.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{cur.setMonth(cur.getMonth()+Number(b.dataset.m));draw()});
+ function ecgPath(counts,W,H){const n=counts.length,seg=W/n,base=H-28,top=Math.max(1,...counts);let d="M0 "+base;
+  counts.forEach((c,k)=>{const x=k*seg;if(!c){d+=" L"+(x+seg)+" "+base;return}const h=14+(c/top)*(base-38);
+   d+=" L"+(x+seg*.18)+" "+base+" Q"+(x+seg*.26)+" "+(base-6)+" "+(x+seg*.34)+" "+base+" L"+(x+seg*.42)+" "+(base+6)+" L"+(x+seg*.5)+" "+(base-h)+
+   " L"+(x+seg*.58)+" "+(base+10)+" L"+(x+seg*.66)+" "+base+" Q"+(x+seg*.78)+" "+(base-9)+" "+(x+seg*.9)+" "+base+" L"+(x+seg)+" "+base;});return d;}
+ function draw(){
+  const y=cur.getFullYear(),m=cur.getMonth();
+  $(".j-title").textContent=MONTHS[m]+" "+y;
+  const inMonth=DATA.filter(e=>{const d=new Date(e.ts);return d.getFullYear()===y&&d.getMonth()===m});
+  const yes=inMonth.filter(e=>e.a==="yes").sort((a,b)=>a.ts-b.ts);
+  const answered=inMonth.filter(e=>e.s==="prompt").length;
+  const days={};yes.forEach(e=>{const d=new Date(e.ts).getDate();(days[d]=days[d]||[]).push(e)});
+  const avg=yes.length?(yes.reduce((s,e)=>s+(e.i||0),0)/yes.length).toFixed(1):"–";
+  const max=yes.length?Math.max(...yes.map(e=>e.i||0)):"–";
+  $(".j-vitals").innerHTML='<div class="frow"><span>דיווחים על כאב ראש</span><b>'+yes.length+'</b></div><div class="frow"><span>ימים עם כאב ראש</span><b>'+Object.keys(days).length+
+   '</b></div><div class="frow"><span>עוצמה ממוצעת (מתוך 10)</span><b>'+avg+'</b></div><div class="frow"><span>העוצמה הכי גבוהה</span><b>'+max+
+   '</b></div><div class="frow quiet"><span>שאלות שנענו</span><b>'+answered+'</b></div>';
+  let h="";DOW.forEach(d=>h+='<div class="dow">'+d+'</div>');
+  const first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),t=new Date();
+  for(let i=0;i<first;i++)h+='<div class="day"></div>';
+  for(let d=1;d<=dim;d++){const es=days[d]||[];const mx=es.length?Math.max(...es.map(e=>e.i||0)):0;
+   const today=t.getFullYear()===y&&t.getMonth()===m&&t.getDate()===d;
+   h+='<div class="day'+(today?' today':'')+'">'+d+(es.length?'<span class="hit" style="background:'+hl(mx)+'">'+(es.length>1?'×'+es.length:mx)+'</span>':'')+'</div>';}
+  const rest=(first+dim)%7;if(rest)for(let i=rest;i<7;i++)h+='<div class="day"></div>';
+  $(".j-cal").innerHTML=h;
+  const hrs={};yes.forEach(e=>{const hh=new Date(e.ts).getHours();hrs[hh]=(hrs[hh]||0)+1});
+  const keys=[];for(let i=8;i<22;i++)keys.push(i);
+  Object.keys(hrs).map(Number).forEach(k=>{if(!keys.includes(k))keys.push(k)});keys.sort((a,b)=>a-b);
+  const counts=keys.map(k=>hrs[k]||0),W=560,H=150,seg=W/keys.length;
+  let svg='<path class="trace" d="'+ecgPath(counts,W,H)+'" fill="none" stroke="#16233A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  keys.forEach((k,i)=>{const x=i*seg+seg/2;svg+='<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="12" fill="#5E6B80">'+k+'</text>';
+   if(counts[i])svg+='<text x="'+x+'" y="14" text-anchor="middle" font-size="12" font-weight="800" fill="#0E6B6B">'+counts[i]+'</text>';});
+  const ecg=$(".j-ecg");ecg.innerHTML=svg;const p=ecg.querySelector(".trace");if(p.getTotalLength)p.style.setProperty("--len",p.getTotalLength());
+  const best=Object.entries(hrs).sort((a,b)=>b[1]-a[1])[0];
+  $(".j-note").innerHTML=best?('הכי הרבה דיווחים: <mark>בין <bdi>'+best[0]+':00</bdi> ל־<bdi>'+(+best[0]+1)+':00</bdi></mark>'):"";
+  $(".j-list").innerHTML=yes.length?'<table><thead><tr><th>תאריך</th><th>שעה</th><th>עוצמה</th><th>נרשם</th></tr></thead><tbody>'+
+   yes.map(e=>{const d=new Date(e.ts);return '<tr><td>'+DOW[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'</td><td>'+pad(d.getHours())+':'+pad(d.getMinutes())+
+   '</td><td class="lvl"><span style="background:'+hl(e.i)+'">'+(e.i||"?")+'</span></td><td class="src">'+(e.s==="prompt"?"תשובה לשאלה":"דיווח עצמי")+'</td></tr>'}).join("")+'</tbody></table>'
+   :'<div class="empty">אין דיווחים על כאב ראש בחודש הזה 🎉</div>';
+ }
+ draw();
+}
+</script>
+
+<script>
+/* ===== נתונים – נשמרים רק בטלפון ===== */
+const LOG_KEY="hd-log", KEY_KEY="hd-keys", EMOJI_KEY="hd-emoji", SUB_KEY="hd-code";
+const load=(k,f)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const getLog=()=>load(LOG_KEY,[]);
+function addEntry(a,i,s,promptTs){
+ const log=getLog();
+ const e={ts:Date.now(),a,i:i||null,s,p:promptTs?Number(promptTs):null};
+ const k=e.p?log.findIndex(x=>x.p===e.p):-1;
+ if(k>=0)log[k]=e;else log.push(e);
+ save(LOG_KEY,log);
+}
+const EMOJIS=["🦄","🌈","🐣","🍓","🌻","🐼","🦋","🍩","🐢","⭐","🐙","🧁","🐨","🌸","🍉","🦊","🐝","🍦","🐬","🌙","🍀","🐧","🎈","🦩"];
+function nextEmoji(){let i=load(EMOJI_KEY,null);if(!Number.isInteger(i))i=Math.floor(Math.random()*EMOJIS.length);save(EMOJI_KEY,(i+1)%EMOJIS.length);return EMOJIS[i];}
+const STICKERS=["חזקה ממה שחשבת 💪","יש לך את זה ✨","הראש שלך, הכללים שלך 🧠","שתי מים 💧","גיבורה 🦸‍♀️","מעקב = כוח 📈"];
+
+/* ===== ניווט ===== */
+const isStandalone=()=>window.navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+let promptTs=null;
+function go(id){
+ document.querySelectorAll(".view,.full").forEach(v=>v.classList.toggle("on",v.id==="v-"+id));
+ window.scrollTo(0,0);
+ if(id==="home")renderHome();
+ if(id==="journal")renderJournal(document.getElementById("journal"),getLog());
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("on");setTimeout(()=>el.classList.remove("on"),1800)}
+
+/* ===== בית ===== */
+function renderHome(){
+ document.getElementById("sticker").textContent=STICKERS[Math.floor(Math.random()*STICKERS.length)];
+ const on=("Notification" in window)&&Notification.permission==="granted"&&load(SUB_KEY,null);
+ document.getElementById("status").textContent=on?"השאלות פעילות ✅":"השאלות כבויות";
+ const now=new Date(),log=getLog().filter(e=>{const d=new Date(e.ts);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+ const yes=log.filter(e=>e.a==="yes");
+ const days=new Set(yes.map(e=>new Date(e.ts).getDate())).size;
+ document.getElementById("home-vitals").innerHTML=
+  '<div class="frow"><span>דיווחים על כאב ראש החודש</span><b>'+yes.length+'</b></div>'+
+  '<div class="frow"><span>ימים עם כאב ראש החודש</span><b>'+days+'</b></div>';
+}
+
+/* ===== תשובות ===== */
+document.getElementById("ans-no").onclick=()=>{addEntry("no",null,"prompt",promptTs);document.getElementById("good-emoji").textContent=nextEmoji();go("good")};
+document.getElementById("ans-yes").onclick=()=>go("level");
+document.getElementById("btn-hurt").onclick=()=>{promptTs=null;go("level")};
+const COLORS=["--g","--g","--g","--y","--y","--y","--o","--o","--r","--r"];
+const sc=document.getElementById("scale");
+for(let i=1;i<=10;i++){const b=document.createElement("button");b.className="lv";b.textContent=i;b.style.background="var("+COLORS[i-1]+")";
+ b.setAttribute("aria-label","עוצמה "+i);b.onclick=()=>{addEntry("yes",i,promptTs?"prompt":"manual",promptTs);go("thanks")};sc.appendChild(b);}
+document.getElementById("btn-undo").onclick=()=>{
+ const log=getLog();if(!log.length)return toast("אין רישומים למחוק");
+ const e=log[log.length-1],d=new Date(e.ts);
+ if(confirm("למחוק את הרישום האחרון?\n"+d.toLocaleString("he-IL")+" · "+(e.a==="yes"?"כאב, עוצמה "+e.i:"לא כאב"))){log.pop();save(LOG_KEY,log);renderHome();toast("נמחק")}
+};
+function openQuestion(t){promptTs=t;go("ask")}
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.q)openQuestion(e.data.q)});
+
+/* ===== הפעלת השאלות (Web Push) ===== */
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4)),c=>c.charCodeAt(0));
+async function getKeys(){
+ let k=load(KEY_KEY,null);if(k)return k;
+ const pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+ const pub=b64u(await crypto.subtle.exportKey("raw",pair.publicKey));
+ const priv=(await crypto.subtle.exportKey("jwk",pair.privateKey)).d;
+ k={pub,priv};save(KEY_KEY,k);return k;
+}
+async function enable(){
+ const msg=document.getElementById("setup-msg");
+ try{
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))throw new Error("הטלפון לא תומך בהתראות לאתרים. צריך לעדכן את האייפון לגרסה 16.4 ומעלה, ולפתוח את היומן מהאייקון במסך הבית.");
+  const perm=await Notification.requestPermission();
+  if(perm!=="granted")throw new Error("לא אישרת התראות. אפשר לאשר בהגדרות ← עדכונים ← כאב ראש.");
+  const reg=await navigator.serviceWorker.ready;
+  const k=await getKeys();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(k.pub)});
+  const code=JSON.stringify({sub:sub.toJSON(),pub:k.pub,priv:k.priv});
+  save(SUB_KEY,code);
+  showCode();
+ }catch(err){msg.textContent=err.message||String(err)}
+}
+document.getElementById("btn-enable").onclick=enable;
+function showCode(){
+ const code=load(SUB_KEY,null);
+ if(!code){go("setup");return}
+ document.getElementById("code").value=code;go("code");
+}
+document.getElementById("btn-show-code").onclick=showCode;
+document.getElementById("btn-copy").onclick=async()=>{
+ const t=document.getElementById("code");
+ try{await navigator.clipboard.writeText(t.value);toast("הקוד הועתק ✅")}catch(e){t.select();document.execCommand("copy");toast("הקוד הועתק ✅")}
+};
+document.getElementById("btn-share-code").onclick=()=>{
+ const t=document.getElementById("code").value;
+ if(navigator.share)navigator.share({text:t}).catch(()=>{});else toast("אפשר להעתיק ולשלוח בוואטסאפ");
+};
+
+/* ===== ייצוא ===== */
+function csv(){
+ const pad=n=>String(n).padStart(2,"0");
+ const rows=[["תאריך","שעה","כאב ראש","עוצמה (1-10)","איך נרשם"]];
+ getLog().slice().sort((a,b)=>a.ts-b.ts).forEach(e=>{const d=new Date(e.ts);
+  rows.push([pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear(),pad(d.getHours())+":"+pad(d.getMinutes()),e.a==="yes"?"כן":"לא",e.i||"",e.s==="prompt"?"תשובה לשאלה":"דיווח עצמי"]);});
+ return "\uFEFF"+rows.map(r=>r.join(",")).join("\n");
+}
+function reportHTML(){
+ return '<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>יומן כאבי ראש</title><style>'+
+  document.getElementById("css").textContent+'</style></head><body><div class="wrap"><div id="journal"></div><p class="muted" style="text-align:center">הופק ב־'+
+  new Date().toLocaleDateString("he-IL")+'</p></div><script>'+document.getElementById("journal-js").textContent+
+  ';renderJournal(document.getElementById("journal"),'+JSON.stringify(getLog())+');<\/script></body></html>';
+}
+async function shareFile(content,name,type){
+ const file=new File([content],name,{type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();
+}
+document.getElementById("btn-export").onclick=async()=>{
+ const stamp=new Date().toISOString().slice(0,10);
+ const pick=confirm("לייצא את היומן המעוצב (לצפייה והדפסה)?\n\nאישור = יומן מעוצב · ביטול = טבלה לאקסל");
+ if(pick)await shareFile(reportHTML(),"headache-journal-"+stamp+".html","text/html");
+ else await shareFile(csv(),"headache-log-"+stamp+".csv","text/csv");
+};
+
+/* ===== הפעלה ===== */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+(function start(){
+ const q=new URLSearchParams(location.search).get("q");
+ if(q){history.replaceState(null,"",location.pathname);openQuestion(q);return}
+ if(!isStandalone()){go("install");return}
+ if(!load(SUB_KEY,null)){go("setup");return}
+ go("home");
+})();
+</script>
+</body>
+</html>

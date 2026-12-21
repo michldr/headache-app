@@ -1,0 +1,59 @@
+name: שאלות אקראיות
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "לשלוח שאלה עכשיו (בדיקה)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: questions
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: Asia/Jerusalem
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir st && cd st && git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth=1 origin state 2>/dev/null; then git checkout -q -B state FETCH_HEAD; else git checkout -q --orphan state; fi
+          [ -f state.json ] || echo '{}' > state.json
+
+      - name: Install
+        run: cd scripts && npm install --silent --no-audit --no-fund web-push@3
+
+      - name: Ask (maybe)
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.now }}
+          PHONE_1: ${{ secrets.PHONE_1 }}
+          PHONE_2: ${{ secrets.PHONE_2 }}
+          PHONE_3: ${{ secrets.PHONE_3 }}
+          PHONE_4: ${{ secrets.PHONE_4 }}
+          PHONE_5: ${{ secrets.PHONE_5 }}
+          PHONE_6: ${{ secrets.PHONE_6 }}
+        run: node scripts/send.mjs st/state.json
+
+      - name: Save state
+        run: |
+          cd st
+          git add state.json
+          if ! git diff --cached --quiet; then
+            git -c user.name="headache-bot" -c user.email="headache-bot@users.noreply.github.com" commit -qm "state"
+            git push -q origin state
+          fi
