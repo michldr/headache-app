@@ -1,8 +1,6 @@
-name: שאלות אקראיות
+name: שאלת בדיקה
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       now:
@@ -40,7 +38,7 @@ jobs:
 
       - name: Ask (maybe)
         env:
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.now }}
+          FORCE: "true"
           PHONE_1: ${{ secrets.PHONE_1 }}
           PHONE_2: ${{ secrets.PHONE_2 }}
           PHONE_3: ${{ secrets.PHONE_3 }}
